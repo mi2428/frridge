@@ -8,7 +8,7 @@ SRv6 service SIDs.
 ### Routers
 
 - `r1`
-  - Route reflector / transit PE in AS `65001`
+  - Transit PE / iBGP hub in AS `65001`
   - Locator: `2001:db8:1:1::/64`
   - VRFs:
     - `vrf10` on `eth3`
@@ -28,8 +28,8 @@ SRv6 service SIDs.
 
 ### Reachability
 
-- `pings:` checks the underlay/locator reachability that the SRv6 service
-  routes depend on.
+- `pings:` checks IPv4 customer reachability in both VRFs and also the
+  underlay/locator reachability that the SRv6 service routes depend on.
 - The interesting state is in the control-plane and VRF RIBs:
   - `show bgp ipv4 vpn`
   - `show bgp vrf vrf10 ipv4 unicast`

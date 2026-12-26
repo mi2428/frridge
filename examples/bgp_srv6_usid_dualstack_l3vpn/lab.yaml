@@ -290,7 +290,7 @@ routers:
            exit-address-family
            address-family ipv6 unicast
             redistribute connected
-            rd vpn export 65001:310
+            rd vpn export 65001:110
             rt vpn both 0:10
             import vpn
             export vpn
@@ -308,7 +308,7 @@ routers:
            exit-address-family
            address-family ipv6 unicast
             redistribute connected
-            rd vpn export 65001:320
+            rd vpn export 65001:120
             rt vpn both 0:20
             import vpn
             export vpn

@@ -1,7 +1,7 @@
-# EVPN ESI Multihoming Failover (1 RR, 2 Multihomed PEs)
+# EVPN ESI Multihoming Failover (1 RR, 3 PEs)
 
-This example builds one route reflector and two PEs that advertise the same Ethernet Segment.
-`lab.yaml` creates `bond0` on each PE, assigns the same EVPN multihoming ESI to both bonds, dual-homes a CE-side `srv bond0` across the two PEs, attaches the PE bonds to a local bridge/VXLAN pair for VNI `100`, and forms EVPN sessions to a single route reflector.
+This example builds one route reflector and three PEs: two multihomed PEs that advertise the same Ethernet Segment, plus a single-homed remote PE that connects one host to the same VNI.
+`lab.yaml` creates `bond0` on each multihomed PE, assigns the same EVPN multihoming ESI to both bonds, dual-homes a CE-side `srv bond0` across the two PEs, attaches each PE to a local bridge/VXLAN pair for VNI `100`, and forms EVPN sessions to a single route reflector.
 
 ## Topology
 
@@ -13,6 +13,7 @@ This example builds one route reflector and two PEs that advertise the same Ethe
   - Underlay links:
     - `eth1` to `pe1 eth1`: `10.0.81.1/31`
     - `eth2` to `pe2 eth1`: `10.0.81.3/31`
+    - `eth3` to `pe3 eth1`: `10.0.81.5/31`
 
 ### PE 1
 
@@ -35,6 +36,17 @@ This example builds one route reflector and two PEs that advertise the same Ethe
     - `bond0` built from `eth2`
     - Ethernet Segment ID derived from `es-id 1` and `es-sys-mac 02:00:00:00:81:aa`
     - DF preference: `100`
+
+### PE 3
+
+- `pe3`
+  - Loopback / VTEP: `10.255.81.13/32`
+  - Underlay link:
+    - `eth1` to `rr eth3`: `10.0.81.4/31`
+  - Overlay:
+    - `br10`
+    - `vxlan100` with VNI `100`, local `10.255.81.13`
+    - `host` netns: `10.10.81.13/24`, MAC `02:00:00:00:81:13`
 
 ### Attached Segment
 

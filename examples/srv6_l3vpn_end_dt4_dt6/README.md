@@ -10,7 +10,7 @@ matching `End.DT4` and `End.DT6` service SIDs for the same tenant.
 ### Routers
 
 - `r1`
-  - Route reflector / transit PE in AS `65001`
+  - Transit PE / iBGP hub in AS `65001`
   - Locator: `2001:db8:1:1::/64`
   - VRFs:
     - `vrf10` on `eth3`
@@ -27,6 +27,25 @@ matching `End.DT4` and `End.DT6` service SIDs for the same tenant.
   - VRFs:
     - `vrf10` on `eth2`
     - `vrf20` on `eth3`
+
+### Customer edges
+
+- `c11` and `c12` are dual-stack customer routers behind `r1`, on
+  `192.168.1.0/24` and `2001:1::/64`.
+- `c21` and `c22` are dual-stack customer routers behind `r2`, on
+  `192.168.2.0/24` and `2001:2::/64`.
+- `c31` and `c32` are dual-stack customer routers behind `r3`, on
+  `192.168.3.0/24` and `2001:3::/64`.
+- Each customer router reaches its attached PE over a static IPv4 and IPv6
+  default route.
+
+### Links
+
+- Underlay: `r1 eth1` to `r2 eth1`, `r1 eth2` to `r3 eth1`.
+- Customer attachments: `r1 eth3` to `c11 eth1` (`vrf10`), `r1 eth4` to
+  `c12 eth1` (`vrf20`), `r2 eth2` to `c21 eth1` (`vrf10`), `r2 eth3` to
+  `c22 eth1` (`vrf20`), `r3 eth2` to `c31 eth1` (`vrf10`), `r3 eth3` to
+  `c32 eth1` (`vrf20`).
 
 ### Reachability
 

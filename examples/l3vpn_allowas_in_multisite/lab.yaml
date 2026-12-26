@@ -212,7 +212,7 @@ routers:
            ip address 192.168.11.1/31
           exit
           router bgp 65010
-           bgp router-id 10.255.11.1
+           bgp router-id 10.255.97.21
            no bgp ebgp-requires-policy
            neighbor 192.168.11.0 remote-as 65000
            address-family ipv4 unicast
@@ -242,7 +242,7 @@ routers:
            ip address 192.168.21.1/31
           exit
           router bgp 65010
-           bgp router-id 10.255.11.2
+           bgp router-id 10.255.97.22
            no bgp ebgp-requires-policy
            neighbor 192.168.21.0 remote-as 65000
            address-family ipv4 unicast

@@ -1,25 +1,26 @@
-# EVPN over SRv6 Underlay (1 RR, 2 VTEPs)
+# EVPN over SRv6 Underlay (2 VTEPs + SRv6 Transit)
 
-This example builds one route reflector and two VTEPs.
-`lab.yaml` uses IPv4 loopbacks and point-to-point links for EVPN VXLAN reachability, and also runs an SRv6-capable IS-IS IPv6 underlay on the same routers so the two control planes can be inspected side by side.
+This example builds two VTEPs and an SRv6/IS-IS transit router.
+`lab.yaml` carries the IPv4 VTEP loopbacks across an SRv6-capable IS-IS IPv6 underlay with SRv6 encapsulation, so EVPN VXLAN and the SRv6 underlay can be inspected together.
 
 ## Topology
 
-### Route Reflector
+### Transit Router
 
-- `rr`
-  - Loopback: `10.255.80.100/32`
-  - Role: IPv4 unicast / EVPN route reflector
+- `core`
+  - Loopback: `2001:db8:80::100/128`
+  - Role: IS-IS IPv6 / SRv6 transit (no BGP; pe1 and pe2 peer iBGP directly)
   - Underlay links:
-    - `eth1` to `pe1 eth1`: `10.0.80.1/31`
-    - `eth2` to `pe2 eth1`: `10.0.80.3/31`
+    - `eth1` to `pe1 eth1`: `2001:db8:80:1::1/127`
+    - `eth2` to `pe2 eth1`: `2001:db8:80:2::1/127`
 
 ### VTEP 1
 
 - `pe1`
   - Loopback / VTEP: `10.255.80.11/32`
+  - Underlay loopback / SRv6 source: `2001:db8:80::11/128`
   - Underlay link:
-    - `eth1` to `rr eth1`: `10.0.80.0/31`
+    - `eth1` to `core eth1`: `2001:db8:80:1::0/127`
   - Overlay:
     - `br10`
     - `vxlan100` with VNI `100`
@@ -29,8 +30,9 @@ This example builds one route reflector and two VTEPs.
 
 - `pe2`
   - Loopback / VTEP: `10.255.80.12/32`
+  - Underlay loopback / SRv6 source: `2001:db8:80::12/128`
   - Underlay link:
-    - `eth1` to `rr eth2`: `10.0.80.2/31`
+    - `eth1` to `core eth2`: `2001:db8:80:2::0/127`
   - Overlay:
     - `br10`
     - `vxlan100` with VNI `100`

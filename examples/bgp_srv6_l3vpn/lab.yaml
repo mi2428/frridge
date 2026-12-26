@@ -25,6 +25,9 @@ routers:
         run: |
           set -e
           sysctl -w net.vrf.strict_mode=1
+          for f in /proc/sys/net/ipv4/conf/*/rp_filter; do
+            echo 0 > "$f"
+          done
       - kind: vtysh
         run: |
           configure terminal
@@ -39,9 +42,11 @@ routers:
           exit
           interface eth3
            ip address 192.168.1.254/24
+           ipv6 address 2001:1::ffff/64
           exit
           interface eth4
            ip address 192.168.1.254/24
+           ipv6 address 2001:1::ffff/64
           exit
           segment-routing
            srv6
@@ -106,6 +111,9 @@ routers:
         run: |
           set -e
           sysctl -w net.vrf.strict_mode=1
+          for f in /proc/sys/net/ipv4/conf/*/rp_filter; do
+            echo 0 > "$f"
+          done
       - kind: vtysh
         run: |
           configure terminal
@@ -117,9 +125,11 @@ routers:
           exit
           interface eth2
            ip address 192.168.2.254/24
+           ipv6 address 2001:2::ffff/64
           exit
           interface eth3
            ip address 192.168.2.254/24
+           ipv6 address 2001:2::ffff/64
           exit
           segment-routing
            srv6
@@ -181,6 +191,9 @@ routers:
         run: |
           set -e
           sysctl -w net.vrf.strict_mode=1
+          for f in /proc/sys/net/ipv4/conf/*/rp_filter; do
+            echo 0 > "$f"
+          done
       - kind: vtysh
         run: |
           configure terminal
@@ -192,9 +205,11 @@ routers:
           exit
           interface eth2
            ip address 192.168.3.254/24
+           ipv6 address 2001:3::ffff/64
           exit
           interface eth3
            ip address 192.168.3.254/24
+           ipv6 address 2001:3::ffff/64
           exit
           segment-routing
            srv6
@@ -392,3 +407,13 @@ pings:
     from:
       router: r2
     to: 2001:db8:3:3::1
+
+  - name: c11-to-c21-vrf10
+    from:
+      router: c11
+    to: 192.168.2.1
+
+  - name: c12-to-c32-vrf20
+    from:
+      router: c12
+    to: 192.168.3.1

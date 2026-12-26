@@ -89,7 +89,7 @@ routers:
           via: 10.0.93.2
           dev: eth1
         - to: 10.255.93.12/32
-          via: 10.0.93.5
+          via: 10.0.93.4
           dev: eth2
     commands:
       - kind: vtysh
@@ -119,7 +119,7 @@ routers:
     linux:
       routes:
         - to: 10.255.93.11/32
-          via: 10.0.93.4
+          via: 10.0.93.5
           dev: eth1
       bridges:
         - name: br10

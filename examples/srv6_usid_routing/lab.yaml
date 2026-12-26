@@ -9,6 +9,8 @@ lab:
       net.ipv4.ip_forward: "1"
       net.ipv6.conf.all.forwarding: "1"
       net.ipv4.conf.all.rp_filter: "0"
+      net.ipv6.conf.all.seg6_enabled: "1"
+      net.ipv6.conf.default.seg6_enabled: "1"
 
 routers:
   r1:
