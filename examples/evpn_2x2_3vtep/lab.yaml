@@ -1,0 +1,515 @@
+apiVersion: frridge/v1alpha1
+
+lab:
+  name: evpn-2x2-3vtep
+  workdir: .frridge
+  defaults:
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv4.conf.all.rp_filter: "0"
+
+# 2 route-server leaves (AS 64905), 2 route-reflector spines (AS 64905),
+# 3 VTEP PEs (AS 4200020322/23/26), and 3 access hosts.
+#
+# The underlay is one L2 segment (100.71.136.0/21) so every loopback is one
+# hop away; VTEP reachability is still exchanged by the underlay BGP session,
+# exactly like the EVPN/VXLAN design this example follows.
+
+routers:
+  # ---- spines: route reflectors ----
+  sp1:
+    loopbacks:
+      - 192.168.231.35/32
+    commands:
+      - kind: vtysh
+        run: |
+          configure terminal
+          hostname sp1
+          router bgp 64905
+           bgp router-id 192.168.231.35
+           no bgp default ipv4-unicast
+           neighbor 100.71.136.11 remote-as 64905
+           neighbor 100.71.136.12 remote-as 64905
+           address-family ipv4 unicast
+            network 192.168.231.35/32
+            neighbor 100.71.136.11 activate
+            neighbor 100.71.136.11 route-reflector-client
+            neighbor 100.71.136.12 activate
+            neighbor 100.71.136.12 route-reflector-client
+           exit-address-family
+           address-family l2vpn evpn
+            neighbor 100.71.136.11 activate
+            neighbor 100.71.136.11 route-reflector-client
+            neighbor 100.71.136.12 activate
+            neighbor 100.71.136.12 route-reflector-client
+           exit-address-family
+          end
+
+  sp2:
+    loopbacks:
+      - 192.168.231.36/32
+    commands:
+      - kind: vtysh
+        run: |
+          configure terminal
+          hostname sp2
+          router bgp 64905
+           bgp router-id 192.168.231.36
+           no bgp default ipv4-unicast
+           neighbor 100.71.136.11 remote-as 64905
+           neighbor 100.71.136.12 remote-as 64905
+           address-family ipv4 unicast
+            network 192.168.231.36/32
+            neighbor 100.71.136.11 activate
+            neighbor 100.71.136.11 route-reflector-client
+            neighbor 100.71.136.12 activate
+            neighbor 100.71.136.12 route-reflector-client
+           exit-address-family
+           address-family l2vpn evpn
+            neighbor 100.71.136.11 activate
+            neighbor 100.71.136.11 route-reflector-client
+            neighbor 100.71.136.12 activate
+            neighbor 100.71.136.12 route-reflector-client
+           exit-address-family
+          end
+
+  # ---- leaves: route servers ----
+  lf1:
+    loopbacks:
+      - 192.168.231.33/32
+    commands:
+      - kind: vtysh
+        run: |
+          configure terminal
+          hostname lf1
+          router bgp 64905
+           bgp router-id 192.168.231.33
+           no bgp default ipv4-unicast
+           neighbor 100.71.136.51 remote-as 64905
+           neighbor 100.71.136.52 remote-as 64905
+           neighbor 100.71.136.67 remote-as 4200020322
+           neighbor 100.71.136.68 remote-as 4200020323
+           neighbor 100.71.136.71 remote-as 4200020326
+           neighbor 192.168.231.67 remote-as 4200020322
+           neighbor 192.168.231.67 ebgp-multihop 3
+           neighbor 192.168.231.67 update-source lo
+           neighbor 192.168.231.68 remote-as 4200020323
+           neighbor 192.168.231.68 ebgp-multihop 3
+           neighbor 192.168.231.68 update-source lo
+           neighbor 192.168.231.71 remote-as 4200020326
+           neighbor 192.168.231.71 ebgp-multihop 3
+           neighbor 192.168.231.71 update-source lo
+           address-family ipv4 unicast
+            network 192.168.231.33/32
+            neighbor 100.71.136.51 activate
+            neighbor 100.71.136.52 activate
+            neighbor 100.71.136.67 activate
+            neighbor 100.71.136.68 activate
+            neighbor 100.71.136.71 activate
+            no neighbor 192.168.231.67 activate
+            no neighbor 192.168.231.68 activate
+            no neighbor 192.168.231.71 activate
+           exit-address-family
+           address-family l2vpn evpn
+            neighbor 100.71.136.51 activate
+            neighbor 100.71.136.52 activate
+            neighbor 192.168.231.67 activate
+            neighbor 192.168.231.68 activate
+            neighbor 192.168.231.71 activate
+           exit-address-family
+          end
+
+  lf2:
+    loopbacks:
+      - 192.168.231.34/32
+    commands:
+      - kind: vtysh
+        run: |
+          configure terminal
+          hostname lf2
+          router bgp 64905
+           bgp router-id 192.168.231.34
+           no bgp default ipv4-unicast
+           neighbor 100.71.136.51 remote-as 64905
+           neighbor 100.71.136.52 remote-as 64905
+           neighbor 100.71.136.67 remote-as 4200020322
+           neighbor 100.71.136.68 remote-as 4200020323
+           neighbor 100.71.136.71 remote-as 4200020326
+           neighbor 192.168.231.67 remote-as 4200020322
+           neighbor 192.168.231.67 ebgp-multihop 3
+           neighbor 192.168.231.67 update-source lo
+           neighbor 192.168.231.68 remote-as 4200020323
+           neighbor 192.168.231.68 ebgp-multihop 3
+           neighbor 192.168.231.68 update-source lo
+           neighbor 192.168.231.71 remote-as 4200020326
+           neighbor 192.168.231.71 ebgp-multihop 3
+           neighbor 192.168.231.71 update-source lo
+           address-family ipv4 unicast
+            network 192.168.231.34/32
+            neighbor 100.71.136.51 activate
+            neighbor 100.71.136.52 activate
+            neighbor 100.71.136.67 activate
+            neighbor 100.71.136.68 activate
+            neighbor 100.71.136.71 activate
+            no neighbor 192.168.231.67 activate
+            no neighbor 192.168.231.68 activate
+            no neighbor 192.168.231.71 activate
+           exit-address-family
+           address-family l2vpn evpn
+            neighbor 100.71.136.51 activate
+            neighbor 100.71.136.52 activate
+            neighbor 192.168.231.67 activate
+            neighbor 192.168.231.68 activate
+            neighbor 192.168.231.71 activate
+           exit-address-family
+          end
+
+  # ---- PEs: VTEPs, tenant VRF vrf8388631 ----
+  pe1:
+    loopbacks:
+      - 192.168.231.67/32
+    linux:
+      vrfs:
+        - name: vrf8388631
+          table: 8388631
+      bridges:
+        - name: br8388631
+          master: vrf8388631
+          mac: 02:00:fa:57:39:62
+          addrgenmode: none
+          vxlans:
+            - name: vni8388631
+              vni: 8388631
+              local: 192.168.231.67
+              nolearning: true
+              addrgenmode: none
+              bridgeSlave:
+                neighSuppress: true
+                learning: false
+        - name: br268053
+          master: vrf8388631
+          mac: 9c:a3:ba:15:00:01
+          addrgenmode: none
+          addresses: [192.168.3.1/24]
+          interfaces: [eth2]
+          vxlans:
+            - name: vni268053
+              vni: 268053
+              local: 192.168.231.67
+              nolearning: true
+              addrgenmode: none
+              bridgeSlave:
+                neighSuppress: true
+                learning: false
+    commands:
+      - kind: vtysh
+        run: |
+          configure terminal
+          hostname pe1
+          vrf vrf8388631
+           vni 8388631
+          exit-vrf
+          router bgp 4200020322
+           bgp router-id 192.168.231.67
+           no bgp default ipv4-unicast
+           neighbor 100.71.136.11 remote-as 64905
+           neighbor 100.71.136.12 remote-as 64905
+           neighbor 192.168.231.33 remote-as 64905
+           neighbor 192.168.231.33 ebgp-multihop 3
+           neighbor 192.168.231.33 update-source lo
+           neighbor 192.168.231.34 remote-as 64905
+           neighbor 192.168.231.34 ebgp-multihop 3
+           neighbor 192.168.231.34 update-source lo
+           address-family ipv4 unicast
+            network 192.168.231.67/32
+            neighbor 100.71.136.11 activate
+            neighbor 100.71.136.12 activate
+            no neighbor 192.168.231.33 activate
+            no neighbor 192.168.231.34 activate
+           exit-address-family
+           address-family l2vpn evpn
+            neighbor 192.168.231.33 activate
+            neighbor 192.168.231.34 activate
+            advertise-all-vni
+            vni 268053
+             route-target import 64905:268053
+             route-target export 64905:268053
+            exit-vni
+           exit-address-family
+          exit
+          router bgp 4200020322 vrf vrf8388631
+           bgp router-id 192.168.231.67
+           address-family ipv4 unicast
+            redistribute connected
+           exit-address-family
+           address-family l2vpn evpn
+            advertise ipv4 unicast
+            route-target import 64908:8388631
+            route-target export 64908:8388631
+           exit-address-family
+          exit
+          end
+      - kind: shell
+        run: |
+          set -e
+          ip route replace blackhole default table 8388631
+          bridge fdb replace 02:00:00:00:00:10 dev eth2 master static
+          ip neigh replace 192.168.3.10 lladdr 02:00:00:00:00:10 nud permanent dev br268053
+
+  pe2:
+    loopbacks:
+      - 192.168.231.68/32
+    linux:
+      vrfs:
+        - name: vrf8388631
+          table: 8388631
+      bridges:
+        - name: br8388631
+          master: vrf8388631
+          mac: 02:00:fa:57:39:63
+          addrgenmode: none
+          vxlans:
+            - name: vni8388631
+              vni: 8388631
+              local: 192.168.231.68
+              nolearning: true
+              addrgenmode: none
+              bridgeSlave:
+                neighSuppress: true
+                learning: false
+        - name: br268053
+          master: vrf8388631
+          mac: 9c:a3:ba:15:00:01
+          addrgenmode: none
+          addresses: [192.168.3.1/24]
+          interfaces: [eth2]
+          vxlans:
+            - name: vni268053
+              vni: 268053
+              local: 192.168.231.68
+              nolearning: true
+              addrgenmode: none
+              bridgeSlave:
+                neighSuppress: true
+                learning: false
+    commands:
+      - kind: vtysh
+        run: |
+          configure terminal
+          hostname pe2
+          vrf vrf8388631
+           vni 8388631
+          exit-vrf
+          router bgp 4200020323
+           bgp router-id 192.168.231.68
+           no bgp default ipv4-unicast
+           neighbor 100.71.136.11 remote-as 64905
+           neighbor 100.71.136.12 remote-as 64905
+           neighbor 192.168.231.33 remote-as 64905
+           neighbor 192.168.231.33 ebgp-multihop 3
+           neighbor 192.168.231.33 update-source lo
+           neighbor 192.168.231.34 remote-as 64905
+           neighbor 192.168.231.34 ebgp-multihop 3
+           neighbor 192.168.231.34 update-source lo
+           address-family ipv4 unicast
+            network 192.168.231.68/32
+            neighbor 100.71.136.11 activate
+            neighbor 100.71.136.12 activate
+            no neighbor 192.168.231.33 activate
+            no neighbor 192.168.231.34 activate
+           exit-address-family
+           address-family l2vpn evpn
+            neighbor 192.168.231.33 activate
+            neighbor 192.168.231.34 activate
+            advertise-all-vni
+            vni 268053
+             route-target import 64905:268053
+             route-target export 64905:268053
+            exit-vni
+           exit-address-family
+          exit
+          router bgp 4200020323 vrf vrf8388631
+           bgp router-id 192.168.231.68
+           address-family ipv4 unicast
+            redistribute connected
+           exit-address-family
+           address-family l2vpn evpn
+            advertise ipv4 unicast
+            route-target import 64908:8388631
+            route-target export 64908:8388631
+           exit-address-family
+          exit
+          end
+      - kind: shell
+        run: |
+          set -e
+          ip route replace blackhole default table 8388631
+          bridge fdb replace 02:00:00:00:00:20 dev eth2 master static
+          ip neigh replace 192.168.3.20 lladdr 02:00:00:00:00:20 nud permanent dev br268053
+
+  pe3:
+    loopbacks:
+      - 192.168.231.71/32
+    linux:
+      vrfs:
+        - name: vrf8388631
+          table: 8388631
+      bridges:
+        - name: br8388631
+          master: vrf8388631
+          mac: 02:00:fa:57:39:66
+          addrgenmode: none
+          vxlans:
+            - name: vni8388631
+              vni: 8388631
+              local: 192.168.231.71
+              nolearning: true
+              addrgenmode: none
+              bridgeSlave:
+                neighSuppress: true
+                learning: false
+        - name: br268063
+          master: vrf8388631
+          mac: 9c:a3:ba:15:00:01
+          addrgenmode: none
+          addresses: [192.168.4.1/24]
+          interfaces: [eth2]
+          vxlans:
+            - name: vni268063
+              vni: 268063
+              local: 192.168.231.71
+              nolearning: true
+              addrgenmode: none
+              bridgeSlave:
+                neighSuppress: true
+                learning: false
+    commands:
+      - kind: vtysh
+        run: |
+          configure terminal
+          hostname pe3
+          vrf vrf8388631
+           vni 8388631
+          exit-vrf
+          router bgp 4200020326
+           bgp router-id 192.168.231.71
+           no bgp default ipv4-unicast
+           neighbor 100.71.136.11 remote-as 64905
+           neighbor 100.71.136.12 remote-as 64905
+           neighbor 192.168.231.33 remote-as 64905
+           neighbor 192.168.231.33 ebgp-multihop 3
+           neighbor 192.168.231.33 update-source lo
+           neighbor 192.168.231.34 remote-as 64905
+           neighbor 192.168.231.34 ebgp-multihop 3
+           neighbor 192.168.231.34 update-source lo
+           address-family ipv4 unicast
+            network 192.168.231.71/32
+            neighbor 100.71.136.11 activate
+            neighbor 100.71.136.12 activate
+            no neighbor 192.168.231.33 activate
+            no neighbor 192.168.231.34 activate
+           exit-address-family
+           address-family l2vpn evpn
+            neighbor 192.168.231.33 activate
+            neighbor 192.168.231.34 activate
+            advertise-all-vni
+            vni 268063
+             route-target import 64905:268063
+             route-target export 64905:268063
+            exit-vni
+           exit-address-family
+          exit
+          router bgp 4200020326 vrf vrf8388631
+           bgp router-id 192.168.231.71
+           address-family ipv4 unicast
+            redistribute connected
+           exit-address-family
+           address-family l2vpn evpn
+            advertise ipv4 unicast
+            route-target import 64908:8388631
+            route-target export 64908:8388631
+           exit-address-family
+          exit
+          end
+      - kind: shell
+        run: |
+          set -e
+          ip route replace blackhole default table 8388631
+          bridge fdb replace 02:00:00:00:00:21 dev eth2 master static
+          ip neigh replace 192.168.4.10 lladdr 02:00:00:00:00:21 nud permanent dev br268063
+
+  # ---- access hosts ----
+  ce1:
+    image: nicolaka/netshoot:latest
+    command: ["sh", "-lc", "sleep infinity"]
+    commands:
+      - kind: shell
+        run: |
+          set -e
+          ip link set lo up
+          ip route replace default via 192.168.3.1
+
+  ce2:
+    image: nicolaka/netshoot:latest
+    command: ["sh", "-lc", "sleep infinity"]
+    commands:
+      - kind: shell
+        run: |
+          set -e
+          ip link set lo up
+          ip route replace default via 192.168.3.1
+
+  ce3:
+    image: nicolaka/netshoot:latest
+    command: ["sh", "-lc", "sleep infinity"]
+    commands:
+      - kind: shell
+        run: |
+          set -e
+          ip link set lo up
+          ip route replace default via 192.168.4.1
+
+links:
+  # zone underlay: one L2 segment, 100.71.136.0/21
+  - name: underlay
+    type: bridge
+    mtu: 1500
+    members:
+      - { router: sp1, ifname: eth1, ipv4: 100.71.136.51/21 }
+      - { router: sp2, ifname: eth1, ipv4: 100.71.136.52/21 }
+      - { router: lf1, ifname: eth1, ipv4: 100.71.136.11/21 }
+      - { router: lf2, ifname: eth1, ipv4: 100.71.136.12/21 }
+      - { router: pe1, ifname: eth1, ipv4: 100.71.136.67/21 }
+      - { router: pe2, ifname: eth1, ipv4: 100.71.136.68/21 }
+      - { router: pe3, ifname: eth1, ipv4: 100.71.136.71/21 }
+
+  # access ports: PE eth2 is enslaved to the tenant bridge
+  - name: pe1-ce1
+    type: p2p
+    members:
+      - { router: pe1, ifname: eth2 }
+      - { router: ce1, ifname: eth1, ipv4: 192.168.3.10/24, mac: 02:00:00:00:00:10 }
+
+  - name: pe2-ce2
+    type: p2p
+    members:
+      - { router: pe2, ifname: eth2 }
+      - { router: ce2, ifname: eth1, ipv4: 192.168.3.20/24, mac: 02:00:00:00:00:20 }
+
+  - name: pe3-ce3
+    type: p2p
+    members:
+      - { router: pe3, ifname: eth2 }
+      - { router: ce3, ifname: eth1, ipv4: 192.168.4.10/24, mac: 02:00:00:00:00:21 }
+
+pings:
+  - name: same-subnet
+    from:
+      router: ce1
+    to: 192.168.3.20
+    count: 3
+  - name: cross-subnet
+    from:
+      router: ce1
+    to: 192.168.4.10
+    count: 3
